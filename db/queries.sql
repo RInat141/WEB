@@ -19,7 +19,23 @@ FROM tickets
 GROUP BY status
 ORDER BY status;
 
--- 6.4. Проверка CHECK (для отчёта)
--- Попытка вставить запрещенный статус. Выдаст ошибку.
-INSERT INTO tickets (number, title, status, site_id, created_by_user_id) 
-VALUES ('T-2026-0005', 'Тест', 'Done', 1, 1);
+-- 6.4. Проверка CHECK: статус Done — ожидаем ERROR (23514)
+BEGIN;
+INSERT INTO tickets (number, title, description, status, site_id, created_by_user_id) 
+VALUES ('T-2026-0005', 'Тест CHECK', 'Проверка недопустимого статуса', 'Done', 1, 1);
+ROLLBACK;
+
+-- 6.5. Проверка FK: несуществующее оборудование (site_id = 999) — ожидаем ERROR (23503)
+BEGIN;
+INSERT INTO tickets (number, title, description, status, site_id, created_by_user_id) 
+VALUES ('T-2026-0006', 'Тест FK', 'Проверка несуществующего оборудования', 'New', 999, 1);
+ROLLBACK;
+
+-- 6.6. Проверка UNIQUE: дубликат номера заявки — ожидаем ERROR (23505)
+BEGIN;
+INSERT INTO tickets (number, title, description, status, site_id, created_by_user_id) 
+VALUES ('T-2026-0001', 'Тест UNIQUE', 'Проверка дубликата номера', 'New', 1, 1);
+ROLLBACK;
+
+-- 6.7. Контроль: после всех проверок данные не изменились
+SELECT COUNT(*) AS total_tickets FROM tickets;
