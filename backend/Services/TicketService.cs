@@ -45,16 +45,32 @@ public class TicketService : ITicketService
         return ToResponse(ticket);
     }
 
-    public TicketResponse? Assign(int id, int assigneeUserId)
-    {
-        var t = _db.Tickets.Find(id);
-        if (t is null) return null;
-        
-        t.AssigneeUserId = assigneeUserId;
-        t.UpdatedAt = DateTime.UtcNow;
-        _db.SaveChanges();
-        return ToResponse(t);
-    }
+public (TicketResponse? ticket, int? errorCode, string? errorMessage) Assign(int id, int assigneeUserId)
+{
+    var t = _db.Tickets.Find(id);
+    if (t is null) 
+        return (null, 404, $"Заявка {id} не найдена");
+
+    // 1. Проверяем, что заявка в статусе New
+    if (t.Status != "New")
+        return (null, 409, "Назначить исполнителя можно только для заявки в статусе «Новая»");
+
+    // 2. Проверяем, что пользователь существует
+    var assignee = _db.Users.Find(assigneeUserId);
+    if (assignee is null)
+        return (null, 400, "Пользователь не найден");
+
+    // 3. Проверяем, что пользователь — инженер
+    if (assignee.Role != "Engineer")
+        return (null, 400, "Пользователь не является инженером");
+
+    // Назначаем
+    t.AssigneeUserId = assigneeUserId;
+    t.UpdatedAt = DateTime.UtcNow;
+    _db.SaveChanges();
+    
+    return (ToResponse(t), null, null);
+}
 
     public (TicketResponse? ticket, int? errorCode, string? errorMessage) ChangeStatus(int id, string status, int currentUserId)
 {

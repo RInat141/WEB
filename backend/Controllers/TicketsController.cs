@@ -53,18 +53,23 @@ public class TicketsController : ControllerBase
     }
 
     // PATCH /api/tickets/{id}/assignee
-    [HttpPatch("{id:int}/assignee")]
-    [Authorize(Roles = "Dispatcher")] // Доступно только диспетчеру
-    public IActionResult Assign(int id, [FromBody] AssignTicketRequest request)
+[HttpPatch("{id:int}/assignee")]
+[Authorize(Roles = "Dispatcher")] // Уже проверяет, что ты диспетчер
+public IActionResult Assign(int id, [FromBody] AssignTicketRequest request)
+{
+    // Валидация на null автоматическая через DataAnnotations
+    var (ticket, errorCode, errorMessage) = _service.Assign(id, request.AssigneeUserId!.Value);
+
+    return errorCode switch
     {
-        // Валидация на null автоматическая через DataAnnotations
-        var updated = _service.Assign(id, request.AssigneeUserId!.Value);
-
-        if (updated is null)
-            return Problem(statusCode: 404, title: $"Заявка {id} не найдена");
-
-        return Ok(updated);
-    }
+        null => Ok(ticket),
+        400 => Problem(statusCode: 400, title: errorMessage),
+        403 => Problem(statusCode: 403, title: errorMessage),
+        404 => Problem(statusCode: 404, title: errorMessage),
+        409 => Problem(statusCode: 409, title: errorMessage),
+        _ => Problem(statusCode: 500, title: "Не удалось назначить исполнителя"),
+    };
+}
 
     // PATCH /api/tickets/{id}/status
     [HttpPatch("{id:int}/status")]
