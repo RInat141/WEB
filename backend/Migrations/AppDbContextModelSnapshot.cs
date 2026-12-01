@@ -56,7 +56,10 @@ namespace backend.Migrations
                         .IsUnique()
                         .HasDatabaseName("sites_serial_key");
 
-                    b.ToTable("sites", (string)null);
+                    b.ToTable("sites", null, t =>
+                        {
+                            t.HasCheckConstraint("sites_kind_check", "kind IN ('Server', 'PC', 'Laptop', 'Network')");
+                        });
                 });
 
             modelBuilder.Entity("backend.Models.Ticket", b =>
