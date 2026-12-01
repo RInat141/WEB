@@ -2,14 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 using backend.Dtos;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
-using System.Security.Claims;
 using backend.Extensions;
 
 namespace backend.Controllers;
 
 [ApiController]
 [Route("api/tickets")]
-[Authorize] // Теперь без токена будет 401
+[Authorize] // Глобально для всего контроллера
 public class TicketsController : ControllerBase
 {
     private readonly ITicketService _service;
@@ -30,15 +29,14 @@ public class TicketsController : ControllerBase
     public IActionResult GetById(int id)
     {
         var t = _service.GetById(id);
-        return t is null ? NotFound() : Ok(t);
+        return t is null 
+            ? Problem(statusCode: 404, title: $"Заявка {id} не найдена") 
+            : Ok(t);
     }
 
     // POST /api/tickets
- [HttpPost]
-[Authorize] // Убедись, что этот атрибут стоит, раз мы берем ID из токена
-public IActionResult Create([FromBody] CreateTicketRequest request)
-{
-    try
+    [HttpPost]
+    public IActionResult Create([FromBody] CreateTicketRequest request)
     {
         request.Title = (request.Title ?? "").Trim();
         request.Description = (request.Description ?? "").Trim();
@@ -47,49 +45,34 @@ public IActionResult Create([FromBody] CreateTicketRequest request)
         var currentUserId = User.GetUserId();
         
         if (currentUserId == 0)
-        {
             return Problem(statusCode: 401, title: "Не удалось определить пользователя из токена");
-        }
 
-        // Передаем ID в сервис
+        // Передаем ID в сервис. Если тут будет ошибка БД, её перехватит глобальный UseExceptionHandler
         var created = _service.Create(request, currentUserId);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "CreateTicket failed; siteId={SiteId}; error={Error}",
-            request.SiteId ?? 0, ex.GetType().Name);
-        return Problem("Не удалось создать заявку");
-    }
-}
 
     // PATCH /api/tickets/{id}/assignee
     [HttpPatch("{id:int}/assignee")]
-[Authorize(Roles = "Dispatcher")]
-public IActionResult Assign(int id, [FromBody] AssignTicketRequest request)
-{
-    // Валидация теперь автоматическая через DataAnnotations
-
-    // Используем request.AssigneeUserId.Value (или !), так как мы уверены, что там не null
-    var updated = _service.Assign(id, request.AssigneeUserId!.Value);
-
-    if (updated is null)
+    [Authorize(Roles = "Dispatcher")] // Доступно только диспетчеру
+    public IActionResult Assign(int id, [FromBody] AssignTicketRequest request)
     {
-        return Problem(statusCode: 404, title: $"Заявка {id} не найдена");
-    }
+        // Валидация на null автоматическая через DataAnnotations
+        var updated = _service.Assign(id, request.AssigneeUserId!.Value);
 
-    return Ok(updated);
-}
+        if (updated is null)
+            return Problem(statusCode: 404, title: $"Заявка {id} не найдена");
+
+        return Ok(updated);
+    }
 
     // PATCH /api/tickets/{id}/status
     [HttpPatch("{id:int}/status")]
-[Authorize] // Убедись, что стоит атрибут
-public IActionResult ChangeStatus(int id, [FromBody] ChangeStatusRequest request)
-{
-    try
+    public IActionResult ChangeStatus(int id, [FromBody] ChangeStatusRequest request)
     {
         var currentUserId = User.GetUserId();
-        if (currentUserId == 0) return Problem(statusCode: 401, title: "Не удалось определить пользователя");
+        if (currentUserId == 0) 
+            return Problem(statusCode: 401, title: "Не удалось определить пользователя");
 
         var (ticket, errorCode, errorMessage) = _service.ChangeStatus(id, request.Status ?? "", currentUserId);
 
@@ -103,10 +86,4 @@ public IActionResult ChangeStatus(int id, [FromBody] ChangeStatusRequest request
             _ => Problem(statusCode: 500, title: "Не удалось обработать запрос"),
         };
     }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "ChangeStatus failed; ticketId={Id}; error={Error}", id, ex.GetType().Name);
-        return Problem("Не удалось изменить статус заявки");
-    }
-}
 }
