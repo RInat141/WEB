@@ -44,38 +44,3 @@ flowchart LR
 | Путь | `http://localhost:5000/api/tickets` |
 | Тело | `{ "title": "Сервер не отвечает по SSH", "siteId": 1, "description": "Пинг есть, но порт 22 закрыт" }` |
 | Код ответа | `201 Created`, в теле `id`, `number`, `status: "New"` |
-
-
-### 3. `docs/data-model.md`
-```markdown
-# Модель данных
-
-## ER-диаграмма
-
-```mermaid
-erDiagram
-    USER ||--o{ TICKET : "создает (created_by)"
-    USER ||--o{ TICKET : "исполняет (assignee)"
-    SITE ||--o{ TICKET : "относится к оборудованию"
-
-    USER {
-        int id PK
-        string username
-        string full_name
-        string role
-    }
-    SITE {
-        int id PK
-        string name
-        string kind
-        string serial
-    }
-    TICKET {
-        int id PK
-        string number
-        string title
-        string status
-        int site_id FK
-        int created_by_user_id FK
-        int assignee_user_id FK
-    }

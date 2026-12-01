@@ -84,7 +84,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Не задана строка подключения ConnectionStrings:Default. " +
         "Выполните в папке backend: " +
         "dotnet user-secrets set \"ConnectionStrings:Default\" " +
-        "\"Host=localhost;Port=5432;Database=course_tickets;Username=postgres;Password=12345\"");
+        "\"Host=localhost;Port=5432;Database=course_tickets;Username=postgres;Password=ВАШ_ПАРОЛЬ\"");
 }
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 

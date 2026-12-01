@@ -2,8 +2,10 @@
 
 Соответствие критериев ЛР1 полям модели и HTTP-запросам API.
 
-| Требование ЛР1 | Поле или сущность | Запрос | Критерий |
-|---|---|---|---|
-| Создать заявку на ремонт оборудования | Ticket, title, siteId, description | POST /api/tickets | 1 |
-| Назначить исполнителя | assigneeUserId | PATCH /api/tickets/{id}/assignee | 2 |
-| Перевести в работу | status | PATCH /api/tickets/{id}/status | 3 |
+| ID ФТ | Требование | Поле / сущность | Эндпоинт API | Критерий оценки |
+|-------|------------|-----------------|--------------|-----------------|
+| ФТ-1 | Создать заявку на обслуживание | `Ticket`, `title`, `siteId`, `description` | `POST /api/tickets` | Критерий 1 |
+| ФТ-2 | Назначить исполнителя | `assignee_user_id` | `PATCH /api/tickets/{id}/assignee` | Критерий 2 |
+| ФТ-3 | Перевести в работу | `status` | `PATCH /api/tickets/{id}/status` | Критерий 3 |
+| ФТ-4 | Просмотреть список заявок | `Ticket` | `GET /api/tickets` | — |
+| ФТ-5 | Просмотреть одну заявку | `Ticket` | `GET /api/tickets/{id}` | — |

@@ -40,7 +40,7 @@ createdb -U postgres course_tickets
 cd backend
 dotnet user-secrets init
 dotnet user-secrets set "ConnectionStrings:Default" \
-  "Host=localhost;Port=5432;Database=course_tickets;Username=postgres;Password=12345"
+  "Host=localhost;Port=5432;Database=course_tickets;Username=postgres;Password=ВАШ_ПАРОЛЬ"
 
 ### 3. Применить миграции
 dotnet ef database update

@@ -3,6 +3,7 @@ using backend.Dtos;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using backend.Extensions;
 
 namespace backend.Controllers;
 
