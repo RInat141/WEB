@@ -27,13 +27,17 @@ builder.Services.AddControllers()
     });
 builder.Services.AddProblemDetails();
 
+// Читаем адрес из appsettings.json (если нет — пустой массив)
+var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? Array.Empty<string>();
+const string ClientCors = "VueClient";
+
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowVue", policy =>
+    options.AddPolicy(ClientCors, policy =>
     {
-        policy.WithOrigins("http://localhost:5173") // Адрес твоего фронтенда Vite
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        policy.WithOrigins(corsOrigins)
+              .WithHeaders("Authorization", "Content-Type")
+              .WithMethods("GET", "POST", "PATCH"); // Добавь сюда "PUT", "DELETE", если будешь использовать
     });
 });
 
@@ -129,7 +133,7 @@ app.UseExceptionHandler(errorApp =>
     });
 });
 
-app.UseCors("AllowVue");
+app.UseCors(ClientCors);
 
 app.UseAuthentication();
 
