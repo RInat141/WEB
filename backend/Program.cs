@@ -27,6 +27,16 @@ builder.Services.AddControllers()
     });
 builder.Services.AddProblemDetails();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowVue", policy =>
+    {
+        policy.WithOrigins("http://localhost:5173") // Адрес твоего фронтенда Vite
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 // Настройка JWT
 var key = Encoding.ASCII.GetBytes("SUPER_SECRET_KEY_FOR_LAB_11_12345");
 builder.Services.AddAuthentication(x =>
@@ -118,6 +128,8 @@ app.UseExceptionHandler(errorApp =>
         }, options: null, contentType: "application/problem+json");
     });
 });
+
+app.UseCors("AllowVue");
 
 app.UseAuthentication();
 

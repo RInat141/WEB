@@ -2,6 +2,7 @@
 // и не знают, откуда берутся данные: mock или реальный fetch.
 
 import { mockGetTickets, mockCreateTicket } from './mockTickets.js'
+import { getToken } from './session.js' // <--- ДОБАВИЛИ ИМПОРТ
 
 // Переключатель: true — mock (без backend), false — реальный fetch.
 export const USE_MOCK = false
@@ -16,9 +17,16 @@ export async function getTickets() {
     return res.data
   }
 
+  const token = getToken(); // <--- БЕРЕМ ТОКЕН
+
   let response
   try {
-    response = await fetch(`${baseUrl}/api/tickets`)
+    response = await fetch(`${baseUrl}/api/tickets`, {
+      headers: {
+        // <--- ДОБАВИЛИ ЗАГОЛОВОК АВТОРИЗАЦИИ
+        'Authorization': `Bearer ${token}` 
+      }
+    })
   } catch (e) {
     throw makeError(0, { error: 'Нет связи с сервером' })
   }
@@ -37,11 +45,17 @@ export async function createTicket(body) {
     return res.data
   }
 
+  const token = getToken(); // <--- БЕРЕМ ТОКЕН
+
   let response
   try {
     response = await fetch(`${baseUrl}/api/tickets`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        // <--- ДОБАВИЛИ ЗАГОЛОВОК АВТОРИЗАЦИИ
+        'Authorization': `Bearer ${token}` 
+      },
       body: JSON.stringify(body)
     })
   } catch (e) {
