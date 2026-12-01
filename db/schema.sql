@@ -5,14 +5,14 @@ DROP TABLE IF EXISTS users CASCADE;
 
 -- 1. Пользователи
 CREATE TABLE users (
-    id SERIAL PRIMARY KEY,
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     full_name TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('Dispatcher', 'Engineer'))
 );
 
 -- 2. Справочник (оборудование)
 CREATE TABLE sites (
-    id SERIAL PRIMARY KEY,
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name TEXT NOT NULL,
     kind TEXT NOT NULL,
     serial TEXT NOT NULL UNIQUE
@@ -20,7 +20,7 @@ CREATE TABLE sites (
 
 -- 3. Главный объект (Заявка)
 CREATE TABLE tickets (
-    id SERIAL PRIMARY KEY,
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     number TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
     description TEXT,
