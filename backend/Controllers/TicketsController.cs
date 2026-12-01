@@ -41,35 +41,39 @@ public class TicketsController : ControllerBase
         request.Title = (request.Title ?? "").Trim();
         request.Description = (request.Description ?? "").Trim();
 
-        // Получаем ID пользователя из JWT токена
         var currentUserId = User.GetUserId();
         
         if (currentUserId == 0)
             return Problem(statusCode: 401, title: "Не удалось определить пользователя из токена");
 
-        // Передаем ID в сервис. Если тут будет ошибка БД, её перехватит глобальный UseExceptionHandler
         var created = _service.Create(request, currentUserId);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
     // PATCH /api/tickets/{id}/assignee
-[HttpPatch("{id:int}/assignee")]
-[Authorize(Roles = "Dispatcher")] // Уже проверяет, что ты диспетчер
-public IActionResult Assign(int id, [FromBody] AssignTicketRequest request)
-{
-    // Валидация на null автоматическая через DataAnnotations
-    var (ticket, errorCode, errorMessage) = _service.Assign(id, request.AssigneeUserId!.Value);
-
-    return errorCode switch
+    [HttpPatch("{id:int}/assignee")]
+    [Authorize(Roles = "Dispatcher")]
+    public IActionResult Assign(int id, [FromBody] AssignTicketRequest request)
     {
-        null => Ok(ticket),
-        400 => Problem(statusCode: 400, title: errorMessage),
-        403 => Problem(statusCode: 403, title: errorMessage),
-        404 => Problem(statusCode: 404, title: errorMessage),
-        409 => Problem(statusCode: 409, title: errorMessage),
-        _ => Problem(statusCode: 500, title: "Не удалось назначить исполнителя"),
-    };
-}
+        var (ticket, errorCode, errorMessage) = _service.Assign(id, request.AssigneeUserId!.Value);
+
+        // Логируем отказы для безопасности
+        if (errorCode == 409)
+        {
+            _logger.LogWarning("Assign rejected (409); ticketId={TicketId}; reason={Reason}", 
+                id, errorMessage);
+            return Problem(statusCode: 409, title: errorMessage);
+        }
+
+        return errorCode switch
+        {
+            null => Ok(ticket),
+            400 => Problem(statusCode: 400, title: errorMessage),
+            403 => Problem(statusCode: 403, title: errorMessage),
+            404 => Problem(statusCode: 404, title: errorMessage),
+            _ => Problem(statusCode: 500, title: "Не удалось назначить исполнителя"),
+        };
+    }
 
     // PATCH /api/tickets/{id}/status
     [HttpPatch("{id:int}/status")]
@@ -81,13 +85,26 @@ public IActionResult Assign(int id, [FromBody] AssignTicketRequest request)
 
         var (ticket, errorCode, errorMessage) = _service.ChangeStatus(id, request.Status ?? "", currentUserId);
 
+        // Логируем отказы для безопасности
+        if (errorCode == 403)
+        {
+            _logger.LogWarning("ChangeStatus forbidden (403); ticketId={TicketId}; userId={UserId}; reason={Reason}",
+                id, currentUserId, errorMessage);
+            return Problem(statusCode: 403, title: errorMessage);
+        }
+        
+        if (errorCode == 409)
+        {
+            _logger.LogWarning("ChangeStatus rejected (409); ticketId={TicketId}; reason={Reason}",
+                id, errorMessage);
+            return Problem(statusCode: 409, title: errorMessage);
+        }
+
         return errorCode switch
         {
             null => Ok(ticket),
-            403 => Problem(statusCode: 403, title: errorMessage),
             404 => Problem(statusCode: 404, title: errorMessage),
             400 => Problem(statusCode: 400, title: errorMessage),
-            409 => Problem(statusCode: 409, title: errorMessage),
             _ => Problem(statusCode: 500, title: "Не удалось обработать запрос"),
         };
     }
