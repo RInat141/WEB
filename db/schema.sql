@@ -14,7 +14,7 @@ CREATE TABLE users (
 CREATE TABLE sites (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    kind VARCHAR(20) NOT NULL,
+    kind VARCHAR(20) NOT NULL CHECK (kind IN ('Server', 'PC', 'Laptop', 'Network')), -- <-- ДОБАВИЛИ CHECK
     serial VARCHAR(30) NOT NULL UNIQUE
 );
 
