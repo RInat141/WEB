@@ -9,17 +9,21 @@ defineProps({
     <thead>
       <tr>
         <th>Номер</th>
-        <th>Участок (siteId)</th>
+        <th>Оборудование</th>
         <th>Тема</th>
         <th>Статус</th>
+        <th>Исполнитель</th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="item in items" :key="item.id">
         <td>{{ item.number }}</td>
-        <td>{{ item.siteId }}</td>
+        <!-- Если siteName пришло с бэкенда, показываем его, иначе fallback на ID -->
+        <td>{{ item.siteName || `id ${item.siteId}` }}</td>
         <td>{{ item.title }}</td>
         <td>{{ item.status }}</td>
+        <!-- Если исполнитель не назначен, пишем "Не назначен" -->
+        <td>{{ item.assigneeName || 'Не назначен' }}</td>
       </tr>
     </tbody>
   </table>

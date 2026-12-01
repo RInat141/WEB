@@ -8,7 +8,9 @@ public class TicketResponse
     public string Description { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public int SiteId { get; set; }
+    public string? SiteName { get; set; }
     public int? AssigneeUserId { get; set; }
+    public string? AssigneeName { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

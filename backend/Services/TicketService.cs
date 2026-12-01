@@ -14,14 +14,53 @@ public class TicketService : ITicketService
         _db = db;
     }
 
-    public List<TicketResponse> GetAll() =>
-        _db.Tickets.Select(ToResponse).ToList();
-
-    public TicketResponse? GetById(int id)
+public List<TicketResponse> GetAll() =>
+    _db.Tickets
+        .AsNoTracking()
+        .Include(t => t.Site)          // Подгружаем сайт
+        .Include(t => t.AssigneeUser)  // Подгружаем исполнителя
+        .OrderByDescending(t => t.CreatedAt) // Сортируем: сначала новые
+        .ThenByDescending(t => t.Id)
+        .Select(t => new TicketResponse
+        {
+            Id = t.Id,
+            Number = t.Number,
+            Title = t.Title,
+            Description = t.Description,
+            Status = t.Status,
+            SiteId = t.SiteId,
+            SiteName = t.Site != null ? t.Site.Name : null, // Берем имя сайта
+            AssigneeUserId = t.AssigneeUserId,
+            AssigneeName = t.AssigneeUser != null ? t.AssigneeUser.FullName : null, // Берем имя исполнителя
+            CreatedAt = t.CreatedAt,
+            UpdatedAt = t.UpdatedAt
+        })
+        .ToList();
+public TicketResponse? GetById(int id)
+{
+    var t = _db.Tickets
+        .AsNoTracking()
+        .Include(t => t.Site)
+        .Include(t => t.AssigneeUser)
+        .FirstOrDefault(t => t.Id == id);
+        
+    if (t is null) return null;
+    
+    return new TicketResponse
     {
-        var t = _db.Tickets.Find(id);
-        return t is null ? null : ToResponse(t);
-    }
+        Id = t.Id,
+        Number = t.Number,
+        Title = t.Title,
+        Description = t.Description,
+        Status = t.Status,
+        SiteId = t.SiteId,
+        SiteName = t.Site?.Name,
+        AssigneeUserId = t.AssigneeUserId,
+        AssigneeName = t.AssigneeUser?.FullName,
+        CreatedAt = t.CreatedAt,
+        UpdatedAt = t.UpdatedAt
+    };
+}
 
     public TicketResponse Create(CreateTicketRequest request, int currentUserId)
 {
