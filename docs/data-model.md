@@ -46,6 +46,35 @@
 ## ER-диаграмма
 <img width="1002" height="522" alt="2609" src="https://github.com/user-attachments/assets/f8a79798-4274-4ce6-a3ad-406f68bb3860" />
 
+```mermaid
+erDiagram
+    USER ||--o{ TICKET : created_by
+    USER ||--o{ TICKET : assignee
+    SITE ||--o{ TICKET : belongs_to
+
+    USER {
+        int id PK
+        string username
+        string full_name
+        string role
+    }
+    SITE {
+        int id PK
+        string name
+        string kind
+        string serial
+    }
+    TICKET {
+        int id PK
+        string number
+        string title
+        string status
+        int site_id FK
+        int created_by_user_id FK
+        int assignee_user_id FK
+    }
+```
+
 ## Связи
 
 | Связь (глагол) | Поле в Ticket | Куда ведёт | Тип | Обязательность |

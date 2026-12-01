@@ -1,6 +1,9 @@
-namespace backend.Dtos;
+using System.ComponentModel.DataAnnotations;
 
 public class ChangeStatusRequest
 {
-    public string Status { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Укажите статус")]
+    [AllowedValues("New", "InProgress", "Closed", "Cancelled",
+        ErrorMessage = "status: New | InProgress | Closed | Cancelled")]
+    public string? Status { get; set; }
 }

@@ -6,7 +6,7 @@ public interface ITicketService
 {
     List<TicketResponse> GetAll();
     TicketResponse? GetById(int id);
-    TicketResponse Create(CreateTicketRequest request);
+    TicketResponse Create(CreateTicketRequest request, int currentUserId);
     TicketResponse? Assign(int id, int assigneeUserId);
     (TicketResponse? ticket, int? errorCode) ChangeStatus(int id, string status);
 }

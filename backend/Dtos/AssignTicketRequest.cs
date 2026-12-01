@@ -1,6 +1,8 @@
-namespace backend.Dtos;
+using System.ComponentModel.DataAnnotations;
 
 public class AssignTicketRequest
 {
-    public int AssigneeUserId { get; set; }
+    [Required(ErrorMessage = "Укажите исполнителя")]
+    [Range(1, int.MaxValue, ErrorMessage = "assigneeUserId: целое > 0")]
+    public int? AssigneeUserId { get; set; }
 }

@@ -28,17 +28,17 @@ public class TicketService : ITicketService
         // Получаем следующий ID для красивого номера (упрощенно)
         var nextId = (_db.Tickets.Max(t => (int?)t.Id) ?? 0) + 1;
         
-        var ticket = new Ticket
-        {
-            Number = $"T-2026-{nextId:D4}",
-            Title = request.Title.Trim(),
-            Description = request.Description.Trim(),
-            Status = "New",
-            SiteId = request.SiteId,
-            CreatedByUserId = 1, // Упрощенно: жестко задаем создателя
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
-        };
+var ticket = new Ticket
+{
+    Number = $"T-2026-{nextId:D4}",
+    Title = request.Title!.Trim(),
+    Description = request.Description!.Trim(),
+    Status = "New",
+    SiteId = request.SiteId!.Value,
+    CreatedByUserId = 1, // Упрощенно: жестко задаем создателя
+    CreatedAt = DateTime.UtcNow,
+    UpdatedAt = DateTime.UtcNow
+};
         
         _db.Tickets.Add(ticket);
         _db.SaveChanges();
