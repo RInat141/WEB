@@ -83,42 +83,30 @@ public IActionResult Assign(int id, [FromBody] AssignTicketRequest request)
 
     // PATCH /api/tickets/{id}/status
     [HttpPatch("{id:int}/status")]
-    public IActionResult ChangeStatus(int id, [FromBody] ChangeStatusRequest request)
+[Authorize] // Убедись, что стоит атрибут
+public IActionResult ChangeStatus(int id, [FromBody] ChangeStatusRequest request)
+{
+    try
     {
-        // Получаем ID текущего пользователя из токена
-        var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
-    
-        if (!int.TryParse(userIdString, out int userId)) return Unauthorized();
+        var currentUserId = User.GetUserId();
+        if (currentUserId == 0) return Problem(statusCode: 401, title: "Не удалось определить пользователя");
 
-        // Если пользователь - Инженер, проверяем, его ли это заявка
-        if (userRole == "Engineer")
-        {
-            // Нам нужно достать заявку, чтобы проверить assignee_user_id
-            var existingTicket = _service.GetById(id);
-            if (existingTicket == null) return NotFound();
-        
-            // Если инженер пытается изменить ЧУЖУЮ заявку — 403
-            if (existingTicket.AssigneeUserId != userId)
-            {
-                return StatusCode(403, new { error = "Вы можете менять статус только своих заявок" });
-            }
-        }
+        var (ticket, errorCode, errorMessage) = _service.ChangeStatus(id, request.Status ?? "", currentUserId);
 
-        var (ticket, errorCode) = _service.ChangeStatus(id, request.Status ?? "");
-        if (errorCode == 404) 
+        return errorCode switch
         {
-            return Problem(statusCode: 404, title: $"Заявка {id} не найдена");
-        }
-        if (errorCode == 400) 
-        {
-            ModelState.AddModelError("status", "Статус: New | InProgress | Closed | Cancelled");
-            return ValidationProblem(ModelState);
-        }
-        if (errorCode == 409) 
-        {
-            return Problem(statusCode: 409, title: "Нельзя перевести в InProgress без исполнителя"); // или другой текст, который у тебя там был
-        }
-        return Ok(ticket);
+            null => Ok(ticket),
+            403 => Problem(statusCode: 403, title: errorMessage),
+            404 => Problem(statusCode: 404, title: errorMessage),
+            400 => Problem(statusCode: 400, title: errorMessage),
+            409 => Problem(statusCode: 409, title: errorMessage),
+            _ => Problem(statusCode: 500, title: "Не удалось обработать запрос"),
+        };
     }
+    catch (Exception ex)
+    {
+        _logger.LogError(ex, "ChangeStatus failed; ticketId={Id}; error={Error}", id, ex.GetType().Name);
+        return Problem("Не удалось изменить статус заявки");
+    }
+}
 }

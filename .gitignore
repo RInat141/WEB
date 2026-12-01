@@ -24,3 +24,5 @@ npm-debug.log*
 # .NET
 **/bin/
 **/obj/
+
+appsettings.Development.json

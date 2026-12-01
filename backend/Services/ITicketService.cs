@@ -8,5 +8,5 @@ public interface ITicketService
     TicketResponse? GetById(int id);
     TicketResponse Create(CreateTicketRequest request, int currentUserId);
     TicketResponse? Assign(int id, int assigneeUserId);
-    (TicketResponse? ticket, int? errorCode) ChangeStatus(int id, string status);
+    (TicketResponse? ticket, int? errorCode, string? errorMessage) ChangeStatus(int id, string status, int currentUserId);
 }

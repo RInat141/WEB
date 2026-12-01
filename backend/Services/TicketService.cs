@@ -56,23 +56,55 @@ public class TicketService : ITicketService
         return ToResponse(t);
     }
 
-    public (TicketResponse? ticket, int? errorCode) ChangeStatus(int id, string status)
+    public (TicketResponse? ticket, int? errorCode, string? errorMessage) ChangeStatus(int id, string status, int currentUserId)
+{
+    var t = _db.Tickets.Find(id);
+    if (t is null) return (null, 404, $"Заявка {id} не найдена");
+
+    var allowed = new[] { "New", "InProgress", "Closed", "Cancelled" };
+    if (!allowed.Contains(status)) return (null, 400, "Недопустимый код статуса");
+
+    // 1. Проверяем, разрешен ли такой переход статусов
+    var transition = (t.Status, status) switch
     {
-        var t = _db.Tickets.Find(id);
-        if (t is null) return (null, 404);
+        ("New", "InProgress") => Transition.AllowedForAssignee,
+        ("InProgress", "Closed") => Transition.AllowedForAssignee,
+        ("New", "Cancelled") => Transition.AllowedForCreatorOrDispatcher,
+        _ => Transition.Forbidden, // Сюда попадут запрещенные переходы (например, Closed -> New)
+    };
 
-        var allowed = new[] { "New", "InProgress", "Closed", "Cancelled" };
-        if (!allowed.Contains(status)) return (null, 400);
+    if (transition == Transition.Forbidden)
+        return (null, 409, $"Недопустимый переход: {t.Status} → {status}");
 
-        if (status == "InProgress" && t.AssigneeUserId is null)
-            return (null, 409);
+    // 2. Проверяем права (кто меняет)
+    if (transition == Transition.AllowedForAssignee && t.AssigneeUserId != currentUserId)
+        return (null, 403, "Нет прав на изменение этой заявки (вы не назначены исполнителем)");
 
-        t.Status = status;
-        t.UpdatedAt = DateTime.UtcNow;
-        _db.SaveChanges();
-        
-        return (ToResponse(t), null);
+    if (transition == Transition.AllowedForCreatorOrDispatcher)
+    {
+        var user = _db.Users.Find(currentUserId);
+        if (user?.Role != "Dispatcher" && t.CreatedByUserId != currentUserId)
+            return (null, 403, "Отменить может только автор заявки или диспетчер");
     }
+
+    // Дополнительно: в работу нельзя без исполнителя
+    if (status == "InProgress" && t.AssigneeUserId is null)
+        return (null, 409, "Нельзя перевести в InProgress без исполнителя");
+
+    t.Status = status;
+    t.UpdatedAt = DateTime.UtcNow;
+    _db.SaveChanges();
+
+    return (ToResponse(t), null, null);
+}
+
+// Добавь этот enum в конец файла TicketService.cs (внутри namespace, но вне класса)
+public enum Transition
+{
+    AllowedForAssignee,
+    AllowedForCreatorOrDispatcher,
+    Forbidden
+}
 
     private static TicketResponse ToResponse(Ticket t) => new()
     {
