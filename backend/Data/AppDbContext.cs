@@ -35,7 +35,8 @@ public class AppDbContext : DbContext
             e.HasIndex(t => t.Number).IsUnique().HasDatabaseName("tickets_number_key");
             e.HasIndex(t => t.Status).HasDatabaseName("tickets_status_idx");
             e.HasIndex(t => t.SiteId).HasDatabaseName("tickets_site_id_idx");
-
+            e.HasIndex(t => t.CreatedByUserId).HasDatabaseName("tickets_created_by_user_id_idx");
+            e.HasIndex(t => t.AssigneeUserId).HasDatabaseName("tickets_assignee_user_id_idx");
             // CHECK на статус
             e.ToTable(t => t.HasCheckConstraint("tickets_status_check",
                 "status IN ('New', 'InProgress', 'Closed', 'Cancelled')"));

@@ -6,28 +6,28 @@ DROP TABLE IF EXISTS users CASCADE;
 -- 1. Пользователи
 CREATE TABLE users (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    full_name TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('Dispatcher', 'Engineer'))
+    full_name VARCHAR(100) NOT NULL,
+    role VARCHAR(20) NOT NULL CHECK (role IN ('Dispatcher', 'Engineer'))
 );
 
 -- 2. Справочник (оборудование)
 CREATE TABLE sites (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    serial TEXT NOT NULL UNIQUE
+    name VARCHAR(100) NOT NULL,
+    kind VARCHAR(20) NOT NULL,
+    serial VARCHAR(30) NOT NULL UNIQUE
 );
 
 -- 3. Главный объект (Заявка)
 CREATE TABLE tickets (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    number TEXT NOT NULL UNIQUE,
-    title TEXT NOT NULL,
-    description TEXT,
-    status TEXT NOT NULL CHECK (status IN ('New', 'InProgress', 'Closed', 'Cancelled')),
+    number VARCHAR(16) NOT NULL UNIQUE,
+    title VARCHAR(80) NOT NULL,
+    description VARCHAR(500),
+    status VARCHAR(16) NOT NULL CHECK (status IN ('New', 'InProgress', 'Closed', 'Cancelled')),
     site_id INT NOT NULL REFERENCES sites(id),
     created_by_user_id INT NOT NULL REFERENCES users(id),
-    assignee_user_id INT REFERENCES users(id), -- допускает NULL
+    assignee_user_id INT REFERENCES users(id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
