@@ -24,8 +24,12 @@ public class TicketService : ITicketService
     }
 
     public TicketResponse Create(CreateTicketRequest request, int currentUserId)
+{
+    const int maxRetries = 3;
+    
+    for (int attempt = 1; attempt <= maxRetries; attempt++)
     {
-        // Получаем следующий ID для красивого номера (упрощенно)
+        // Генерируем номер перед каждой попыткой (на случай коллизии)
         var nextId = (_db.Tickets.Max(t => (int?)t.Id) ?? 0) + 1;
         
         var ticket = new Ticket
@@ -35,15 +39,42 @@ public class TicketService : ITicketService
             Description = request.Description!.Trim(),
             Status = "New",
             SiteId = request.SiteId!.Value,
-            CreatedByUserId = currentUserId, // Упрощенно: жестко задаем создателя
+            CreatedByUserId = currentUserId,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
         
         _db.Tickets.Add(ticket);
-        _db.SaveChanges();
-        return ToResponse(ticket);
+        
+        try
+        {
+            _db.SaveChanges();
+            return ToResponse(ticket);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex, "tickets_number_key"))
+        {
+            // Откатываем изменения для текущей неудачной попытки
+            _db.Entry(ticket).State = EntityState.Detached;
+            
+            // Если это была последняя попытка, пробрасываем ошибку дальше
+            if (attempt == maxRetries) throw;
+            
+            // Иначе цикл повторится, и мы сгенерируем новый nextId
+        }
     }
+    
+    throw new InvalidOperationException("Не удалось создать заявку из-за конфликта номеров");
+}
+
+// Вспомогательный метод для проверки, что ошибка именно про уникальный номер
+private static bool IsUniqueViolation(DbUpdateException ex, string constraintName)
+{
+    // В Npgsql код ошибки уникальности — 23505
+    // А имя ограничения можно найти в сообщении
+    return ex.InnerException is Npgsql.PostgresException pgEx 
+           && pgEx.SqlState == "23505" 
+           && pgEx.ConstraintName == constraintName;
+}
 
 public (TicketResponse? ticket, int? errorCode, string? errorMessage) Assign(int id, int assigneeUserId)
 {
