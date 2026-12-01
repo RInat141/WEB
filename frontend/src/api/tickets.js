@@ -5,9 +5,8 @@ import { mockGetTickets, mockCreateTicket } from './mockTickets.js'
 import { getToken } from './session.js' // <--- ДОБАВИЛИ ИМПОРТ
 
 // Переключатель: true — mock (без backend), false — реальный fetch.
-export const USE_MOCK = false
-
-const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
+export const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000'
 
 // --- getTickets() → Promise<Array> ---
 export async function getTickets() {
