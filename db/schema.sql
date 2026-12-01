@@ -35,3 +35,8 @@ CREATE TABLE tickets (
 -- Индексы (ускоряют фильтрацию по статусу и поиск по оборудованию)
 CREATE INDEX tickets_status_idx ON tickets (status);
 CREATE INDEX tickets_site_id_idx ON tickets (site_id);
+-- зачем: фильтр «заявки, созданные мной» (WHERE created_by_user_id = ...)
+CREATE INDEX tickets_created_by_user_id_idx ON tickets (created_by_user_id);
+
+-- зачем: фильтр «мои заявки» для исполнителя (WHERE assignee_user_id = ...)
+CREATE INDEX tickets_assignee_user_id_idx ON tickets (assignee_user_id);
