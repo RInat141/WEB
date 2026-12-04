@@ -62,8 +62,14 @@ public TicketResponse? GetById(int id)
     };
 }
 
-    public TicketResponse Create(CreateTicketRequest request, int currentUserId)
+public (TicketResponse? ticket, int? errorCode, string? errorMessage) Create(CreateTicketRequest request, int currentUserId)
 {
+    // 1. ПРОВЕРКА: Существует ли оборудование (SiteId)
+    if (!_db.Sites.Any(s => s.Id == request.SiteId))
+    {
+        return (null, 400, $"Оборудование с siteId={request.SiteId} не найдено");
+    }
+
     const int maxRetries = 3;
     
     for (int attempt = 1; attempt <= maxRetries; attempt++)
@@ -88,7 +94,7 @@ public TicketResponse? GetById(int id)
         try
         {
             _db.SaveChanges();
-            return ToResponse(ticket);
+            return (ToResponse(ticket), null, null);
         }
         catch (DbUpdateException ex) when (IsUniqueViolation(ex, "tickets_number_key"))
         {

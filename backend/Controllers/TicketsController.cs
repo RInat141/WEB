@@ -35,20 +35,26 @@ public class TicketsController : ControllerBase
     }
 
     // POST /api/tickets
-    [HttpPost]
-    public IActionResult Create([FromBody] CreateTicketRequest request)
+[HttpPost]
+public IActionResult Create([FromBody] CreateTicketRequest request)
+{
+    request.Title = (request.Title ?? "").Trim();
+    request.Description = (request.Description ?? "").Trim();
+
+    var currentUserId = User.GetUserId();
+    if (currentUserId == 0)
+        return Problem(statusCode: 401, title: "Не удалось определить пользователя из токена");
+
+    var (ticket, errorCode, errorMessage) = _service.Create(request, currentUserId);
+
+    return errorCode switch
     {
-        request.Title = (request.Title ?? "").Trim();
-        request.Description = (request.Description ?? "").Trim();
-
-        var currentUserId = User.GetUserId();
-        
-        if (currentUserId == 0)
-            return Problem(statusCode: 401, title: "Не удалось определить пользователя из токена");
-
-        var created = _service.Create(request, currentUserId);
-        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
-    }
+        null => CreatedAtAction(nameof(GetById), new { id = ticket!.Id }, ticket),
+        400 => Problem(statusCode: 400, title: errorMessage),
+        409 => Problem(statusCode: 409, title: errorMessage), // На случай других конфликтов
+        _ => Problem(statusCode: 500, title: errorMessage ?? "Не удалось создать заявку"),
+    };
+}
 
     // PATCH /api/tickets/{id}/assignee
     [HttpPatch("{id:int}/assignee")]
