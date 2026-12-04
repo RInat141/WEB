@@ -1,7 +1,8 @@
 -- Пользователи
-INSERT INTO users (full_name, role) VALUES
-('Иван Диспетчеров', 'Dispatcher'),
-('Пётр Инженеров', 'Engineer');
+-- Пользователи
+INSERT INTO users (full_name, role, username, password_hash) VALUES
+('Иван Диспетчеров', 'Dispatcher', 'dispatcher', '$2a$11$xEOFGZUxeQGzPE7Ifr4xduFuqLyD008EsYACPLT/ujTBmmbm4QyUG'),
+('Пётр Инженеров',  'Engineer',   'engineer',   '$2a$11$xEOFGZUxeQGzPE7Ifr4xduFuqLyD008EsYACPLT/ujTBmmbm4QyUG');
 
 -- Оборудование (Site)
 INSERT INTO sites (name, kind, serial) VALUES

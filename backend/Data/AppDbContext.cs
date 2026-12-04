@@ -78,6 +78,9 @@ public class AppDbContext : DbContext
             e.Property(u => u.Id).HasColumnName("id");
             e.Property(u => u.FullName).HasColumnName("full_name").HasMaxLength(100).IsRequired();
             e.Property(u => u.Role).HasColumnName("role").HasMaxLength(20).IsRequired();
+            e.Property(u => u.Username).HasColumnName("username").HasMaxLength(50).IsRequired();
+            e.Property(u => u.PasswordHash).HasColumnName("password_hash").HasMaxLength(60).IsRequired();
+            e.HasIndex(u => u.Username).IsUnique().HasDatabaseName("users_username_key");
 
             // CHECK на роль
             e.ToTable(t => t.HasCheckConstraint("users_role_check",

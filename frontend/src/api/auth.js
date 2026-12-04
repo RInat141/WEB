@@ -1,9 +1,11 @@
 import { saveToken } from './session.js';
 
-const API_URL = 'http://localhost:5000/api'; // Убедись, что порт совпадает с твоим Program.cs
+// Берем базовый адрес из переменных окружения (как в tickets.js)
+const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000';
 
 export async function login(username, password) {
-  const response = await fetch(`${API_URL}/Auth/login`, {
+  // Убираем /api из хардкода, добавляем его к baseUrl
+  const response = await fetch(`${baseUrl}/api/Auth/login`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -20,10 +22,8 @@ export async function login(username, password) {
 
   const data = await response.json();
   
-  // Бэкенд возвращает { token: "...", role: "..." }
   if (data.token) {
     saveToken(data.token);
-    // Сохраняем роль для удобства отображения
     localStorage.setItem('user_role', data.role);
   }
   

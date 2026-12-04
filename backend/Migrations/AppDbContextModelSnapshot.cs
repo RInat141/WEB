@@ -124,9 +124,11 @@ namespace backend.Migrations
                     b.HasKey("Id")
                         .HasName("tickets_pkey");
 
-                    b.HasIndex("AssigneeUserId");
+                    b.HasIndex("AssigneeUserId")
+                        .HasDatabaseName("tickets_assignee_user_id_idx");
 
-                    b.HasIndex("CreatedByUserId");
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("tickets_created_by_user_id_idx");
 
                     b.HasIndex("Number")
                         .IsUnique()
@@ -161,7 +163,9 @@ namespace backend.Migrations
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("password_hash");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -171,10 +175,16 @@ namespace backend.Migrations
 
                     b.Property<string>("Username")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("username");
 
                     b.HasKey("Id")
                         .HasName("users_pkey");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasDatabaseName("users_username_key");
 
                     b.ToTable("users", null, t =>
                         {

@@ -7,7 +7,9 @@ DROP TABLE IF EXISTS users CASCADE;
 CREATE TABLE users (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     full_name VARCHAR(100) NOT NULL,
-    role VARCHAR(20) NOT NULL CHECK (role IN ('Dispatcher', 'Engineer'))
+    role VARCHAR(20) NOT NULL CHECK (role IN ('Dispatcher', 'Engineer')),
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password_hash VARCHAR(60) NOT NULL
 );
 
 -- 2. Справочник (оборудование)

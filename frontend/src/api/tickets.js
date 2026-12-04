@@ -69,6 +69,10 @@ export async function createTicket(body) {
 
 // --- вспомогательное ---
 function makeError(status, data) {
+  if (status === 401) {
+    return new Error('Сессия истекла, войдите заново');
+  }
+  
   const err = new Error((data && data.error) || `HTTP ${status}`)
   err.status = status
   err.data = data
