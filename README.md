@@ -14,6 +14,7 @@
 cd backend
 dotnet restore
 dotnet run
+```
 
 ## Маршруты API (ЛР8)
 

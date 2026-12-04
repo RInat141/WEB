@@ -42,7 +42,9 @@ builder.Services.AddCors(options =>
 });
 
 // Настройка JWT
-var key = Encoding.ASCII.GetBytes("SUPER_SECRET_KEY_FOR_LAB_11_12345");
+var jwtKey = builder.Configuration["Jwt:Key"] 
+    ?? throw new InvalidOperationException("Не задан Jwt:Key. Выполните: dotnet user-secrets set \"Jwt:Key\" \"...\"");
+var key = Encoding.ASCII.GetBytes(jwtKey);
 builder.Services.AddAuthentication(x =>
 {
     x.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;

@@ -4,6 +4,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using backend.Data;
+using Microsoft.Extensions.Configuration;
 
 namespace backend.Controllers;
 
@@ -12,10 +13,14 @@ namespace backend.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly string _jwtKey;
 
-    public AuthController(AppDbContext db)
+    public AuthController(AppDbContext db, IConfiguration configuration)
     {
         _db = db;
+        // Читаем ключ из конфигурации
+        _jwtKey = configuration["Jwt:Key"] 
+            ?? throw new InvalidOperationException("Не задан Jwt:Key");
     }
 
     [HttpPost("login")]
@@ -30,7 +35,7 @@ public class AuthController : ControllerBase
 
         // Генерируем JWT токен
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.ASCII.GetBytes("SUPER_SECRET_KEY_FOR_LAB_11_12345");
+        var key = Encoding.ASCII.GetBytes(_jwtKey);
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(new[]
