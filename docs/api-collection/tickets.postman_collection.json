@@ -1,9 +1,57 @@
 {
   "info": {
-    "name": "Tickets API (ЛР8)",
+    "name": "Tickets API (ЛР8 + ЛР11)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
   "item": [
+    {
+      "name": "0. POST Логин (получить токен)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.token) {",
+              "    pm.collectionVariables.set('token', res.token);",
+              "    console.log('Токен сохранен');",
+              "} else {",
+              "    console.log('Токен не найден');",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"dispatcher\",\n  \"password\": \"Passw0rd!\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/Auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "Auth", "login"]
+        }
+      }
+    },
     {
       "name": "1. POST Создать заявку (201)",
       "request": {
@@ -16,7 +64,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Не запускается сервер\",\n  \"siteId\": 2,\n  \"description\": \"При включении нет POST, вентиляторы не вращаются\"\n}"
+          "raw": "{\n  \"title\": \"Не запускается сервер\",\n  \"siteId\": 1,\n  \"description\": \"При включении нет POST, вентиляторы не вращаются\"\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/api/tickets",
@@ -37,7 +85,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"abc\",\n  \"siteId\": 2,\n  \"description\": \"str\"\n}"
+          "raw": "{\n  \"title\": \"abc\",\n  \"siteId\": 1,\n  \"description\": \"str\"\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/api/tickets",
@@ -80,7 +128,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"assigneeUserId\": 5\n}"
+          "raw": "{\n  \"assigneeUserId\": 2\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/api/tickets/1/assignee",
@@ -104,9 +152,9 @@
           "raw": "{\n  \"status\": \"InProgress\"\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/api/tickets/1/status",
+          "raw": "{{baseUrl}}/api/tickets/2/status",
           "host": ["{{baseUrl}}"],
-          "path": ["api", "tickets", "1", "status"]
+          "path": ["api", "tickets", "2", "status"]
         }
       }
     }
@@ -115,6 +163,10 @@
     {
       "key": "baseUrl",
       "value": "http://localhost:5000"
+    },
+    {
+      "key": "token",
+      "value": ""
     }
   ]
 }
