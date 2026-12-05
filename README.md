@@ -83,3 +83,9 @@ Authorization: Bearer <ваш_токен>
 
 ## Известные ограничения
 См. файл [`docs/known-defects.md`](docs/known-defects.md).
+
+## Документация
+- [Матрица ролей](docs/role-matrix.md)
+- [Пояснительная записка к курсовой](docs/kursovaya-zapiska.md)
+- [Чек-лист предзащиты (ЛР13)](docs/predefense-check.md)
+- [Отчет по ЛР13](docs/reports/lab-13.md)
