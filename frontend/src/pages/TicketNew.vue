@@ -54,7 +54,6 @@ async function onCreate() {
       siteId: form.value.siteId,
       description: form.value.description.trim()
     })
-    // созданный объект берём из ответа (id, number, status приходят с сервера)
     items.value.push(created)
     form.value = { title: '', siteId: 0, description: '' }
     errors.value = { title: '', siteId: '', description: '' }
@@ -66,10 +65,15 @@ async function onCreate() {
   }
 }
 
+// ИСПРАВЛЕНО: теперь показываем реальный текст ошибки с сервера
 function describeError(e) {
   if (e.status === 0) return 'Нет связи с сервером'
-  if (e.status === 400) return 'Проверьте поля'
-  if (e.status === 500) return 'Сервер не смог обработать запрос'
+  if (e.status === 401) return 'Сессия истекла, войдите заново'
+  if (e.status === 403) return 'Нет прав на это действие'
+  
+  // Если сервер прислал свой текст (title из ProblemDetails) — показываем его
+  if (e.message && e.message !== `HTTP ${e.status}`) return e.message
+  
   return `Ошибка: ${e.message || 'неизвестно'}`
 }
 </script>
@@ -106,8 +110,8 @@ function describeError(e) {
 
       <p v-if="submitError" style="color: #b00020">{{ submitError }}</p>
     </form>
-
-    <p><small>Mock: данные живут только в памяти. F5 — исчезнут, это ожидаемо.</small></p>
+    
+    <!-- УДАЛЕНА строка про Mock. Теперь работаем с реальной БД. -->
   </main>
 </template>
 

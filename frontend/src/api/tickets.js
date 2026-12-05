@@ -69,11 +69,15 @@ export async function createTicket(body) {
 
 // --- вспомогательное ---
 function makeError(status, data) {
+  // Если это 401 — даем понятный текст
   if (status === 401) {
-    return new Error('Сессия истекла, войдите заново');
+    return new Error('Сессия истекла, войдите заново')
   }
   
-  const err = new Error((data && data.error) || `HTTP ${status}`)
+  // Пытаемся достать текст из ProblemDetails (title) или из старого формата (error)
+  const message = data?.title || data?.error || `HTTP ${status}`
+  
+  const err = new Error(message)
   err.status = status
   err.data = data
   return err

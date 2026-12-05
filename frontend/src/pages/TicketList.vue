@@ -22,8 +22,11 @@ async function load() {
 
 function describeError(e) {
   if (e.status === 0) return 'Нет связи с сервером'
-  if (e.status === 400) return 'Проверьте поля'
-  if (e.status === 500) return 'Сервер не смог обработать запрос'
+  if (e.status === 401) return 'Сессия истекла, войдите заново'
+  if (e.status === 403) return 'Нет прав на это действие'
+  // Если сервер прислал свой текст ошибки — показываем его
+  if (e.message && e.message !== `Ошибка ${e.status}`) return e.message
+  
   return `Ошибка: ${e.message || 'неизвестно'}`
 }
 
@@ -38,7 +41,12 @@ onMounted(load)
 
     <p v-else-if="screen === 'empty'">Записей пока нет</p>
 
-    <TicketTable v-else-if="screen === 'data'" :items="items" />
+    <!-- Добавили @refresh="load", чтобы после назначения таблица обновилась -->
+    <TicketTable 
+      v-else-if="screen === 'data'" 
+      :items="items" 
+      @refresh="load" 
+    />
 
     <div v-else-if="screen === 'error'">
       <p style="color: #b00020">{{ errorMessage }}</p>
