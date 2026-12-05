@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Text;
 using backend.Data;
 using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Controllers;
 
@@ -27,7 +28,9 @@ public class AuthController : ControllerBase
     public IActionResult Login([FromBody] LoginRequest req)
     {
         // Ищем пользователя по логину
-        var user = _db.Users.FirstOrDefault(u => u.Username == req.Username);
+        var user = _db.Users
+            .Include(u => u.Role) // <-- Добавь это, чтобы подгрузить справочник ролей
+            .FirstOrDefault(u => u.Username == req.Username);
         
         // Если не нашли или пароль не совпал с хэшем — отказ (401)
         if (user == null || !BCrypt.Net.BCrypt.Verify(req.Password, user.PasswordHash))
@@ -42,7 +45,7 @@ public class AuthController : ControllerBase
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Role, user.Role)
+                new Claim(ClaimTypes.Role, user.Role.Code)
             }),
             Expires = DateTime.UtcNow.AddHours(2),
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)

@@ -8,4 +8,7 @@
   "ConnectionStrings": {
     "Default": "Host=localhost;Port=5432;Database=course_tickets;Username=postgres;Password={PUT_YOUR_PASSWORD_HERE}"
   }
+  "Jwt": {
+    "Key": "{PUT_YOUR_SECRET_KEY_HERE}"
+  }
 }

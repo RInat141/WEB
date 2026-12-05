@@ -31,11 +31,9 @@ namespace backend.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("kind");
+                    b.Property<short>("KindId")
+                        .HasColumnType("smallint")
+                        .HasColumnName("kind_id");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -52,14 +50,34 @@ namespace backend.Migrations
                     b.HasKey("Id")
                         .HasName("sites_pkey");
 
+                    b.HasIndex("KindId");
+
                     b.HasIndex("Serial")
                         .IsUnique()
                         .HasDatabaseName("sites_serial_key");
 
-                    b.ToTable("sites", null, t =>
-                        {
-                            t.HasCheckConstraint("sites_kind_check", "kind IN ('Server', 'PC', 'Laptop', 'Network')");
-                        });
+                    b.ToTable("sites", (string)null);
+                });
+
+            modelBuilder.Entity("backend.Models.SiteKind", b =>
+                {
+                    b.Property<short>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<short>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.HasKey("Id")
+                        .HasName("site_kinds_pkey");
+
+                    b.ToTable("site_kinds", (string)null);
                 });
 
             modelBuilder.Entity("backend.Models.Ticket", b =>
@@ -101,13 +119,9 @@ namespace backend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("site_id");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasDefaultValue("New")
-                        .HasColumnName("status");
+                    b.Property<short>("StatusId")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status_id");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -137,13 +151,31 @@ namespace backend.Migrations
                     b.HasIndex("SiteId")
                         .HasDatabaseName("tickets_site_id_idx");
 
-                    b.HasIndex("Status")
-                        .HasDatabaseName("tickets_status_idx");
+                    b.HasIndex("StatusId")
+                        .HasDatabaseName("tickets_status_id_idx");
 
-                    b.ToTable("tickets", null, t =>
-                        {
-                            t.HasCheckConstraint("tickets_status_check", "status IN ('New', 'InProgress', 'Closed', 'Cancelled')");
-                        });
+                    b.ToTable("tickets", (string)null);
+                });
+
+            modelBuilder.Entity("backend.Models.TicketStatus", b =>
+                {
+                    b.Property<short>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<short>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.HasKey("Id")
+                        .HasName("ticket_statuses_pkey");
+
+                    b.ToTable("ticket_statuses", (string)null);
                 });
 
             modelBuilder.Entity("backend.Models.User", b =>
@@ -167,11 +199,9 @@ namespace backend.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("password_hash");
 
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("role");
+                    b.Property<short>("RoleId")
+                        .HasColumnType("smallint")
+                        .HasColumnName("role_id");
 
                     b.Property<string>("Username")
                         .IsRequired()
@@ -182,14 +212,45 @@ namespace backend.Migrations
                     b.HasKey("Id")
                         .HasName("users_pkey");
 
+                    b.HasIndex("RoleId");
+
                     b.HasIndex("Username")
                         .IsUnique()
                         .HasDatabaseName("users_username_key");
 
-                    b.ToTable("users", null, t =>
-                        {
-                            t.HasCheckConstraint("users_role_check", "role IN ('Dispatcher', 'Engineer')");
-                        });
+                    b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("backend.Models.UserRole", b =>
+                {
+                    b.Property<short>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<short>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.HasKey("Id")
+                        .HasName("user_roles_pkey");
+
+                    b.ToTable("user_roles", (string)null);
+                });
+
+            modelBuilder.Entity("backend.Models.Site", b =>
+                {
+                    b.HasOne("backend.Models.SiteKind", "Kind")
+                        .WithMany()
+                        .HasForeignKey("KindId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Kind");
                 });
 
             modelBuilder.Entity("backend.Models.Ticket", b =>
@@ -211,11 +272,30 @@ namespace backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("backend.Models.TicketStatus", "Status")
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("AssigneeUser");
 
                     b.Navigation("CreatedByUser");
 
                     b.Navigation("Site");
+
+                    b.Navigation("Status");
+                });
+
+            modelBuilder.Entity("backend.Models.User", b =>
+                {
+                    b.HasOne("backend.Models.UserRole", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Role");
                 });
 #pragma warning restore 612, 618
         }

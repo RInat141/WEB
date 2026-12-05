@@ -27,7 +27,7 @@ public List<TicketResponse> GetAll() =>
             Number = t.Number,
             Title = t.Title,
             Description = t.Description,
-            Status = t.Status,
+            Status = t.Status.Code,
             SiteId = t.SiteId,
             SiteName = t.Site != null ? t.Site.Name : null, // Берем имя сайта
             AssigneeUserId = t.AssigneeUserId,
@@ -52,7 +52,7 @@ public TicketResponse? GetById(int id)
         Number = t.Number,
         Title = t.Title,
         Description = t.Description,
-        Status = t.Status,
+        Status = t.Status.Code,
         SiteId = t.SiteId,
         SiteName = t.Site?.Name,
         AssigneeUserId = t.AssigneeUserId,
@@ -70,6 +70,9 @@ public (TicketResponse? ticket, int? errorCode, string? errorMessage) Create(Cre
         return (null, 400, $"Оборудование с siteId={request.SiteId} не найдено");
     }
 
+    // 2. Находим ID статуса "New" в справочнике (чтобы не хардкодить 1)
+    var newStatusId = _db.TicketStatuses.First(s => s.Code == "New").Id;
+
     const int maxRetries = 3;
     
     for (int attempt = 1; attempt <= maxRetries; attempt++)
@@ -82,7 +85,10 @@ public (TicketResponse? ticket, int? errorCode, string? errorMessage) Create(Cre
             Number = $"T-2026-{nextId:D4}",
             Title = request.Title!.Trim(),
             Description = request.Description!.Trim(),
-            Status = "New",
+            
+            // ИСПРАВЛЕНО: используем найденный ID
+            StatusId = newStatusId, 
+            
             SiteId = request.SiteId!.Value,
             CreatedByUserId = currentUserId,
             CreatedAt = DateTime.UtcNow,
@@ -123,21 +129,28 @@ private static bool IsUniqueViolation(DbUpdateException ex, string constraintNam
 
 public (TicketResponse? ticket, int? errorCode, string? errorMessage) Assign(int id, int assigneeUserId)
 {
-    var t = _db.Tickets.Find(id);
+    // 1. Ищем заявку и сразу подгружаем её статус (Include)
+    var t = _db.Tickets
+        .Include(x => x.Status) // <-- Важно: подгружаем данные справочника статусов
+        .FirstOrDefault(x => x.Id == id);
+        
     if (t is null) 
         return (null, 404, $"Заявка {id} не найдена");
 
-    // 1. Проверяем, что заявка в статусе New
-    if (t.Status != "New")
+    // 2. Проверяем статус. Теперь это не строка, а объект Status с полем Code
+    if (t.Status.Code != "New")
         return (null, 409, "Назначить исполнителя можно только для заявки в статусе «Новая»");
 
-    // 2. Проверяем, что пользователь существует
-    var assignee = _db.Users.Find(assigneeUserId);
+    // 3. Ищем пользователя и подгружаем его роль
+    var assignee = _db.Users
+        .Include(u => u.Role) // <-- Важно: подгружаем данные справочника ролей
+        .FirstOrDefault(u => u.Id == assigneeUserId);
+
     if (assignee is null)
         return (null, 400, "Пользователь не найден");
 
-    // 3. Проверяем, что пользователь — инженер
-    if (assignee.Role != "Engineer")
+    // 4. Проверяем роль. Теперь это тоже объект с полем Code
+    if (assignee.Role.Code != "Engineer")
         return (null, 400, "Пользователь не является инженером");
 
     // Назначаем
@@ -148,49 +161,59 @@ public (TicketResponse? ticket, int? errorCode, string? errorMessage) Assign(int
     return (ToResponse(t), null, null);
 }
 
-    public (TicketResponse? ticket, int? errorCode, string? errorMessage) ChangeStatus(int id, string status, int currentUserId)
+public (TicketResponse? ticket, int? errorCode, string? errorMessage) ChangeStatus(int id, string status, int currentUserId)
 {
-    var t = _db.Tickets.Find(id);
-    if (t is null) return (null, 404, $"Заявка {id} не найдена");
+    // 1. Ищем заявку и подгружаем её текущий статус
+    var t = _db.Tickets
+        .Include(x => x.Status) 
+        .FirstOrDefault(x => x.Id == id);
+        
+    if (t is null) 
+        return (null, 404, $"Заявка {id} не найдена");
 
-    var allowed = new[] { "New", "InProgress", "Closed", "Cancelled" };
-    if (!allowed.Contains(status)) return (null, 400, "Недопустимый код статуса");
+    // 2. Ищем в справочнике новый статус, чтобы получить его ID и проверить, что он вообще существует
+    var targetStatus = _db.TicketStatuses.FirstOrDefault(s => s.Code == status);
+    if (targetStatus is null) 
+        return (null, 400, "Недопустимый код статуса");
 
-    // 1. Проверяем, разрешен ли такой переход статусов
-    var transition = (t.Status, status) switch
+    // 3. Проверяем, разрешен ли такой переход статусов (используем строку t.Status.Code)
+    var transition = (t.Status.Code, status) switch
     {
         ("New", "InProgress") => Transition.AllowedForAssignee,
         ("InProgress", "Closed") => Transition.AllowedForAssignee,
         ("New", "Cancelled") => Transition.AllowedForCreatorOrDispatcher,
-        _ => Transition.Forbidden, // Сюда попадут запрещенные переходы (например, Closed -> New)
+        _ => Transition.Forbidden,
     };
 
     if (transition == Transition.Forbidden)
-        return (null, 409, $"Недопустимый переход: {t.Status} → {status}");
+        return (null, 409, $"Недопустимый переход: {t.Status.Code} → {status}");
 
-    // 2. Проверяем права (кто меняет)
+    // 4. Проверяем права (кто меняет)
     if (transition == Transition.AllowedForAssignee && t.AssigneeUserId != currentUserId)
         return (null, 403, "Нет прав на изменение этой заявки (вы не назначены исполнителем)");
 
     if (transition == Transition.AllowedForCreatorOrDispatcher)
     {
-        var user = _db.Users.Find(currentUserId);
-        if (user?.Role != "Dispatcher" && t.CreatedByUserId != currentUserId)
+        // Подгружаем роль пользователя, чтобы проверить, диспетчер ли он
+        var user = _db.Users.Include(u => u.Role).FirstOrDefault(u => u.Id == currentUserId);
+        
+        if (user?.Role.Code != "Dispatcher" && t.CreatedByUserId != currentUserId)
             return (null, 403, "Отменить может только автор заявки или диспетчер");
     }
 
-    // Дополнительно: в работу нельзя без исполнителя
+    // 5. Дополнительно: в работу нельзя без исполнителя
     if (status == "InProgress" && t.AssigneeUserId is null)
         return (null, 409, "Нельзя перевести в InProgress без исполнителя");
 
-    t.Status = status;
+    // 6. ПРИСВАИВАЕМ ID НОВОГО СТАТУСА (вместо строки)
+    t.StatusId = targetStatus.Id; 
     t.UpdatedAt = DateTime.UtcNow;
     _db.SaveChanges();
 
     return (ToResponse(t), null, null);
 }
 
-// Добавь этот enum в конец файла TicketService.cs (внутри namespace, но вне класса)
+
 public enum Transition
 {
     AllowedForAssignee,
@@ -198,16 +221,23 @@ public enum Transition
     Forbidden
 }
 
-    private static TicketResponse ToResponse(Ticket t) => new()
-    {
-        Id = t.Id,
-        Number = t.Number,
-        Title = t.Title,
-        Description = t.Description,
-        Status = t.Status,
-        SiteId = t.SiteId,
-        AssigneeUserId = t.AssigneeUserId,
-        CreatedAt = t.CreatedAt,
-        UpdatedAt = t.UpdatedAt
-    };
+private static TicketResponse ToResponse(Ticket t) => new()
+{
+    Id = t.Id,
+    Number = t.Number,
+    Title = t.Title,
+    Description = t.Description,
+    
+    // Берем код из справочника (если статус был подгружен)
+    Status = t.Status?.Code ?? "Unknown", 
+    
+    SiteId = t.SiteId,
+    SiteName = t.Site?.Name, // Если подгружали Site
+    
+    AssigneeUserId = t.AssigneeUserId,
+    AssigneeName = t.AssigneeUser?.FullName, // Если подгружали AssigneeUser
+    
+    CreatedAt = t.CreatedAt,
+    UpdatedAt = t.UpdatedAt
+};
 }

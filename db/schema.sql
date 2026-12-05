@@ -3,30 +3,37 @@ DROP TABLE IF EXISTS tickets CASCADE;
 DROP TABLE IF EXISTS sites CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 
--- 1. Пользователи
+CREATE TABLE ticket_statuses (id SMALLINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, code VARCHAR(20) NOT NULL UNIQUE);
+CREATE TABLE site_kinds (id SMALLINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, code VARCHAR(20) NOT NULL UNIQUE);
+CREATE TABLE user_roles (id SMALLINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, code VARCHAR(20) NOT NULL UNIQUE);
+
+-- Заполняем справочники
+INSERT INTO ticket_statuses (code) VALUES ('New'), ('InProgress'), ('Closed'), ('Cancelled');
+INSERT INTO site_kinds (code) VALUES ('Server'), ('PC'), ('Laptop'), ('Network');
+INSERT INTO user_roles (code) VALUES ('Dispatcher'), ('Engineer');
+
+-- Основные таблицы
 CREATE TABLE users (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     full_name VARCHAR(100) NOT NULL,
-    role VARCHAR(20) NOT NULL CHECK (role IN ('Dispatcher', 'Engineer')),
+    role_id SMALLINT NOT NULL REFERENCES user_roles(id),
     username VARCHAR(50) NOT NULL UNIQUE,
     password_hash VARCHAR(60) NOT NULL
 );
 
--- 2. Справочник (оборудование)
 CREATE TABLE sites (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    kind VARCHAR(20) NOT NULL CHECK (kind IN ('Server', 'PC', 'Laptop', 'Network')), -- <-- ДОБАВИЛИ CHECK
+    kind_id SMALLINT NOT NULL REFERENCES site_kinds(id),
     serial VARCHAR(30) NOT NULL UNIQUE
 );
 
--- 3. Главный объект (Заявка)
 CREATE TABLE tickets (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     number VARCHAR(16) NOT NULL UNIQUE,
     title VARCHAR(80) NOT NULL,
     description VARCHAR(500),
-    status VARCHAR(16) NOT NULL CHECK (status IN ('New', 'InProgress', 'Closed', 'Cancelled')),
+    status_id SMALLINT NOT NULL REFERENCES ticket_statuses(id),
     site_id INT NOT NULL REFERENCES sites(id),
     created_by_user_id INT NOT NULL REFERENCES users(id),
     assignee_user_id INT REFERENCES users(id),
@@ -34,11 +41,9 @@ CREATE TABLE tickets (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Индексы (ускоряют фильтрацию по статусу и поиск по оборудованию)
-CREATE INDEX tickets_status_idx ON tickets (status);
+-- Индексы
+-- ИСПРАВЛЕНО: tickets_status_idx теперь ссылается на status_id
+CREATE INDEX tickets_status_id_idx ON tickets (status_id); 
 CREATE INDEX tickets_site_id_idx ON tickets (site_id);
--- зачем: фильтр «заявки, созданные мной» (WHERE created_by_user_id = ...)
 CREATE INDEX tickets_created_by_user_id_idx ON tickets (created_by_user_id);
-
--- зачем: фильтр «мои заявки» для исполнителя (WHERE assignee_user_id = ...)
 CREATE INDEX tickets_assignee_user_id_idx ON tickets (assignee_user_id);

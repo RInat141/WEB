@@ -6,8 +6,8 @@ public class Ticket
     public string Number { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
-    public string Status { get; set; } = "New";
-    
+    public short StatusId { get; set; }
+    public TicketStatus Status { get; set; } = null!;
     public int SiteId { get; set; }
     public Site? Site { get; set; } // Навигационное свойство
 
