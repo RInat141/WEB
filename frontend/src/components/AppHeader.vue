@@ -1,4 +1,14 @@
 <script setup>
+import { useRouter } from 'vue-router'
+import { removeToken } from '../api/session'
+
+const router = useRouter()
+
+function logout() {
+  removeToken() // Удаляем токен из localStorage
+  localStorage.removeItem('user_role') // Удаляем роль
+  router.push('/login') // Перенаправляем на вход
+}
 </script>
 
 <template>
@@ -8,6 +18,11 @@
       <router-link to="/">Список</router-link>
       <router-link to="/new">Создать</router-link>
       <router-link to="/login">Вход</router-link>
+      
+      <!-- Кнопка выхода -->
+      <button @click="logout" style="margin-left: 15px; cursor: pointer;">
+        Выйти
+      </button>
     </nav>
   </header>
 </template>

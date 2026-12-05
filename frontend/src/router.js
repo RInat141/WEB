@@ -15,4 +15,22 @@ const router = createRouter({
   routes
 })
 
+// ЗАЩИТА МАРШРУТОВ (Guard)
+router.beforeEach((to, from, next) => {
+  const token = localStorage.getItem('auth_token')
+  
+  // Если пользователь идет на страницу логина, пропускаем
+  if (to.path === '/login') {
+    return next()
+  }
+
+  // Если токена нет, а он идет на защищенную страницу — редирект на логин
+  if (!token) {
+    return next(`/login?redirect=${to.path}`)
+  }
+
+  // Иначе пропускаем
+  next()
+})
+
 export default router
