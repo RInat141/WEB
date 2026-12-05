@@ -48,3 +48,17 @@ dotnet ef database update
 
 ### 4. Запустить API
 dotnet run
+
+## Аутентификация и авторизация
+
+В проекте используется JWT (JSON Web Tokens). 
+Для доступа к защищенным эндпоинтам передавайте токен в заголовке:
+`Authorization: Bearer <ваш_токен>`
+
+### Тестовые пользователи (после выполнения seed.sql)
+| Логин | Пароль | Роль |
+|-------|--------|------|
+| dispatcher | Passw0rd! | Dispatcher |
+| engineer | Passw0rd! | Engineer |
+
+*Пароли в базе данных хранятся в виде BCrypt-хэшей.*
